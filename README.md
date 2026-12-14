@@ -1,21 +1,19 @@
-# EchoMind Frontend
+# 拾光小站 HoodHub · 校园二手交易助手
 
-独立 Vue 前端项目，可同时连接 EchoMind Python 版本和 EchoMind Java 版本。
-
-项目目录：
-
-```text
-./EchoMindFrontend
-```
+Vue 3 和 Vite 构建的校园客服前端。在配套 [HoodHub 主仓库](https://github.com/crocusiris/HoodHub) 中可直接运行 `bash scripts/campus_demo.sh`，使用本地模型和示例资料。单独开发前端时请先启动对应后端。
 
 ## 功能
 
-- 在页面中切换 Java / Python 后端。
-- 统一适配 `/chat` 响应字段：
-  - Python：`conv_id`、`agent_type`、`latency_ms`
-  - Java：`conversation_id`、`agent_type`、`latency_ms`
-- 支持聊天调试、健康检查、监控摘要、知识库检索、知识库文档导入、文件上传。
-- 支持 Docker + Nginx 部署。
+- 智能客服提供校园交易常见问题、多轮问答、回复复制和逐条协作详情。
+- 知识库支持搜索交易指南、添加文档、上传文件和重新加载客服规则。
+- 评测中心展示任务进度、结果、回归项和失败原因。
+- 点击侧栏底部的用户栏或顶部连接状态可切换 Python 或 Java、配置服务地址和会话。Python 访问令牌只保存在当前页面内存中。
+
+## 对话与测试
+
+最近对话按用户、后端和服务地址隔离，当前标签页最多保存 15 个会话，每个会话保留最近 40 条消息。移除对话只清除本页记录，不会删除后端记忆。请勿在演示环境输入真实个人资料。
+
+使用 Node.js 22.12 或以上版本。在前端目录运行 `npm ci` 后，执行 `npm test` 进行单元测试，执行 `npm run build` 生成 `dist/`。需要验证整套校园演示时，请参考 Python 项目根目录的 `scripts/verify_campus_ui.py`。
 
 ## 默认后端地址
 
@@ -38,7 +36,7 @@ Docker 模式下，Nginx 会通过运行时注入的地址访问后端。默认�
 安装依赖：
 
 ```bash
-npm install
+npm ci
 ```
 
 启动：
@@ -69,7 +67,7 @@ npm run dev
 docker compose up -d --build
 ```
 
-前提是 `EchoMindFrontend` 的父目录下有这三个目录：
+独立 Compose 部署沿用原目录结构。HoodHub 后端目录为 `EchoMind`，HoodHubFrontend 前端目录为 `EchoMindFrontend`。以下路径相对于前端目录。
 
 ```text
 ../EchoMind

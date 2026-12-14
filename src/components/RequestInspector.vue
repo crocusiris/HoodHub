@@ -8,7 +8,7 @@
           {{ busy ? '处理中' : lastResponse ? '已完成' : '待开始' }}
         </span>
       </div>
-      <p class="inspector-intro">{{ busy ? '正在等待服务返回处理结果。' : lastResponse ? '本次请求的处理路径与路由结果。' : '发送一条消息，查看 Agent 的处理过程。' }}</p>
+      <p class="inspector-intro">{{ busy ? '正在等待服务返回处理结果。' : lastResponse ? '以下为本条回复的分工和知识库使用情况。' : '小拾会根据问题安排综合客服、技术支持或账单客服，复杂问题由多位客服协作。' }}</p>
       <ol class="trace-steps" :class="{ complete: lastResponse && !busy }">
         <li>
           <span class="trace-step-icon">
@@ -16,7 +16,17 @@
           </span>
           <div>
             <strong>意图识别</strong>
-            <p>{{ lastResponse?.intent || '理解客户的问题' }}</p>
+            <p>{{ lastResponse ? intentName(lastResponse.intent) : '理解你遇到的问题' }}</p>
+          </div>
+        </li>
+        <li>
+          <span class="trace-step-icon">
+            <AppIcon name="route" />
+          </span>
+          <div>
+            <strong>客服分工</strong>
+            <p>{{ lastResponse ? agentName(lastResponse.primaryAgent || lastResponse.agentType) : '安排对应的客服' }}</p>
+            <p v-if="lastResponse?.supportingAgents?.length">协作客服 {{ lastResponse.supportingAgents.map(agentName).join('、') }}</p>
           </div>
         </li>
         <li>
@@ -30,20 +40,11 @@
         </li>
         <li>
           <span class="trace-step-icon">
-            <AppIcon name="route" />
-          </span>
-          <div>
-            <strong>Agent 路由</strong>
-            <p>{{ lastResponse ? lastResponse.primaryAgent || lastResponse.agentType || '未返回 Agent' : '分配给合适的 Agent' }}</p>
-          </div>
-        </li>
-        <li>
-          <span class="trace-step-icon">
             <AppIcon name="chat" />
           </span>
           <div>
             <strong>生成回复</strong>
-            <p>{{ busy ? '等待回复' : lastResponse ? lastResponse.escalated ? '已转人工处理' : '回复已生成' : '等待新的请求' }}</p>
+            <p>{{ busy ? '等待回复' : lastResponse ? lastResponse.escalated ? '建议联系人工客服' : '回复已生成' : '等待新的请求' }}</p>
           </div>
         </li>
       </ol>
@@ -51,12 +52,12 @@
         <div>
           <span>响应耗时</span>
           <strong>
-            {{ lastResponse ? lastResponse.latencyMs : '—' }}
-            <small v-if="lastResponse"> ms</small>
+            {{ lastResponse ? Number(lastResponse.latencyMs / 1000).toFixed(1) : '—' }}
+            <small v-if="lastResponse"> 秒</small>
           </strong>
         </div>
         <div>
-          <span>路由置信度</span>
+          <span>分流置信度</span>
           <strong>{{ lastResponse ? formatPercent(lastResponse.routingConfidence) : '—' }}</strong>
         </div>
       </div>
@@ -70,7 +71,7 @@
         <div v-for="(call, index) in lastTrace.trace.toolCalls" :key="index" class="trace-call-item">
           <div class="trace-call-meta">
             <strong>{{ call.tool_name }}</strong>
-            <span>{{ call.latency_ms ?? '—' }} ms</span>
+            <span>{{ call.success ? '成功' : '失败' }} · {{ call.latency_ms ?? '—' }} ms</span>
           </div>
           <pre>{{ formatJson(call.input || {}) }}</pre>
         </div>
@@ -90,7 +91,7 @@
           <strong>{{ monitorData.loaded ? totalRequests : '—' }}</strong>
         </div>
         <div>
-          <span>Agent</span>
+          <span>客服实例</span>
           <strong>{{ monitorData.loaded ? agentCount : '—' }}</strong>
         </div>
         <div>
@@ -109,6 +110,7 @@
 
 <script setup>
 import { computed } from 'vue'
+import { agentName, intentName } from '../lib/campus.js'
 import AppIcon from './AppIcon.vue'
 
 const props = defineProps({

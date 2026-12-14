@@ -61,7 +61,7 @@ export async function requestKnowledgeStats(type, settings) {
 }
 
 export async function runEvaluation(type, settings, body = null, options = {}) {
-  const taskKey = `echomind.eval:${type}:${backendMeta(type, settings).baseUrl}:${settings.userId}`
+  const taskKey = `echomind.eval:${body ? 'campus:' : ''}${type}:${backendMeta(type, settings).baseUrl}:${settings.userId}`
   const savedJob = type === 'python' ? sessionStorage.getItem(taskKey) : null
   const initial = savedJob ? {job_id: savedJob, status: 'queued', completed: 0, total: 0} : await requestFor(type, settings, '/eval/run', {
     method: 'POST',
@@ -182,7 +182,7 @@ async function requestFor(type, settings, path, options = {}) {
   const headers = new Headers(options.headers || {})
   if (type === 'python' && settings.pythonToken) headers.set('Authorization', `Bearer ${settings.pythonToken}`)
   return requestJson(backendMeta(type, settings).baseUrl, path, { ...options, headers,
-    signal: options.signal || AbortSignal.timeout(path === '/chat' ? 55000 : 20000) })
+    signal: options.signal || AbortSignal.timeout(path === '/chat' ? 90000 : 20000) })
 }
 
 async function requestJson(baseUrl, path, options = {}) {
