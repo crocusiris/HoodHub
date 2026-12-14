@@ -537,7 +537,7 @@ class GeneralAgent(BaseAgent):
         max_tokens=900,
     )
     system_prompt = (
-        "你是拾光小站的校园二手交易客服小拾。友好、简洁地回答用户问题。"
+        "你是 HoodHub 的校园二手交易客服。友好、简洁地回答用户问题。"
         "如果问题超出你的能力范围，明确说明并建议转接专业客服。"
     )
 
@@ -665,7 +665,7 @@ class EscalationAgent(BaseAgent):
         reason = "用户希望转接人工客服" if req.intent == IntentCategory.HUMAN_HANDOFF else "该问题需要人工核验"
         details = "用户反馈了" + "，".join(fields) + "，请协助核验。" if fields else "请补充问题描述和希望的处理方式。"
         content = (
-            "拾光小站暂未接入人工工单系统，请通过平台客服渠道提交以下人工升级摘要。\n\n"
+            "HoodHub 暂未接入人工工单系统，请通过平台客服渠道提交以下人工升级摘要。\n\n"
             f"{reason}，建议优先级为{priority}。\n"
             f"{details}\n\n"
             "请不要发送密码、短信验证码或完整支付凭证。"

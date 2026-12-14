@@ -8,7 +8,7 @@
           {{ busy ? '处理中' : lastResponse ? '已完成' : '待开始' }}
         </span>
       </div>
-      <p class="inspector-intro">{{ busy ? '正在等待服务返回处理结果。' : lastResponse ? '以下为本条回复的分工和知识库使用情况。' : '小拾会根据问题安排综合客服、技术支持或账单客服，复杂问题由多位客服协作。' }}</p>
+      <p class="inspector-intro">{{ busy ? '正在等待服务返回处理结果。' : lastResponse ? '以下为本条回复的分工和知识库使用情况。' : 'HoodHub 会根据问题安排综合客服、技术支持或账单客服，复杂问题由多位客服协作。' }}</p>
       <ol class="trace-steps" :class="{ complete: lastResponse && !busy }">
         <li>
           <span class="trace-step-icon">

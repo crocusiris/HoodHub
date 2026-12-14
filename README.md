@@ -1,6 +1,8 @@
-# 拾光小站 HoodHub
+# HoodHub
 
-拾光小站是面向校园二手交易的多智能体客服项目。学生可以向“小拾”咨询教材发布、校内面交、订单争议和登录故障。通用客服、技术支持和账单客服按需协作，必要时整理人工交接摘要。配套的 [Vue 前端](Frontend/README.md) 提供智能客服、知识库和评测中心。
+HoodHub 是面向校园二手交易的多智能体客服系统。学生可以咨询教材发布、校内面交、订单争议和登录故障。遇到“登录失败且重复扣款”这类复合问题时，技术客服和账单客服并行处理，系统将排障步骤和核验建议合并成一条回复。需要人工协助时，系统会整理订单号、金额和错误码，生成交接摘要。
+
+配套的 [Vue 前端](Frontend/README.md) 提供智能客服、知识库和评测中心。
 
 Python 后端通过 FastAPI 提供 HTTP 接口，也可以作为标准 MCP 服务端运行。可直接使用 [校园二手交易本地演示](#campus-demo) 跑通网页和本地模型。已有的环境变量、Docker 服务名和 MCP 资源地址沿用原标识，便于复用部署配置。
 
@@ -96,7 +98,7 @@ bash scripts/campus_demo.sh
 
 模型默认保存在 `${XDG_CACHE_HOME:-$HOME/.cache}/hoodhub/Qwen3.5-2B-Q4_K_M.gguf`。
 
-看到“拾光小站已就绪”后打开 [客服页面](http://127.0.0.1:5173/)，使用 Python 后端。[API 文档](http://127.0.0.1:8000/docs)也可直接访问。CPU 推理可能需要几十秒，建议逐条提问。点击回复下的“协作详情”可核对本轮分工和工具调用。
+看到“HoodHub 已就绪”后打开 [客服页面](http://127.0.0.1:5173/)，使用 Python 后端。[API 文档](http://127.0.0.1:8000/docs)也可直接访问。CPU 推理可能需要几十秒，建议逐条提问。点击回复下的“协作详情”可核对本轮分工和工具调用。
 
 | 试问 | 检查内容 |
 |---|---|
@@ -175,7 +177,7 @@ docker compose ps
 docker compose logs -f echomind
 ```
 
-根目录 Compose 启动拾光小站 API、Redis、ChromaDB、Prometheus 和 Nginx。**它不包含 Web 前端页面**，Nginx 在这里代理后端接口。
+根目录 Compose 启动 HoodHub API、Redis、ChromaDB、Prometheus 和 Nginx。**它不包含 Web 前端页面**，Nginx 在这里代理后端接口。
 
 | 入口 | 地址 | 用途 |
 |---|---|---|
@@ -300,7 +302,7 @@ SILICONFLOW_API_KEY=替换为你自己的硅基流动Key
 | `local` | 始终使用本地 n-gram。 |
 | `siliconflow` | 指定在线提供方；缺少 Key 或调用失败时仍会本地降级。 |
 
-地址固定为 `https://api.siliconflow.cn/v1/embeddings`，接口格式见[官方 Embedding 文档](https://api-docs.siliconflow.cn/docs/api/embeddings-post)。硅基流动 Key、聊天模型 Key、拾光小站 API 访问 Token 是三种不同凭据，不能互换。
+地址固定为 `https://api.siliconflow.cn/v1/embeddings`，接口格式见[官方 Embedding 文档](https://api-docs.siliconflow.cn/docs/api/embeddings-post)。硅基流动 Key、聊天模型 Key、HoodHub API 访问 Token 是三种不同凭据，不能互换。
 
 ### 2. 重新创建容器
 
@@ -361,7 +363,7 @@ docker compose exec -T echomind python scripts/check_embedding.py
 
 ## 对话与知识库使用
 
-以下示例按本地未启用鉴权的服务编写。启用后，HTTP 请求还需添加 `Authorization: Bearer <拾光小站访问Token>`。
+以下示例按本地未启用鉴权的服务编写。启用后，HTTP 请求还需添加 `Authorization: Bearer <访问令牌>`。
 
 ### 发送消息
 
@@ -483,7 +485,7 @@ General、Technical Agent 可以按需查询该服务；Billing、Escalation 不
 
 外部服务只收到调用参数，不自动收到聊天历史、画像或模型 Key。连接失败会标记断开并重试，本地工具仍可使用。返回内容超出上限会标记 `truncated=true`，预览不能当成完整原文。
 
-### 让其他 MCP 客户端访问拾光小站
+### 让其他 MCP 客户端访问 HoodHub
 
 连接地址为 **`http://localhost:8000/mcp/`**，保留末尾斜杠。当前提供：
 
@@ -658,7 +660,7 @@ ECHOMIND_API_TOKENS='{"替换为至少24字符的随机用户Token":{"user_id":"
 用独立随机值替换示例中的 Token，可通过 `python -c "import secrets; print(secrets.token_urlsafe(32))"` 生成。生产模式缺少或配置无效时启动失败。客户端发送：
 
 ```http
-Authorization: Bearer <拾光小站访问Token>
+Authorization: Bearer <访问令牌>
 ```
 
 - 普通用户可访问聊天、共享知识查询、Skills 列表和本地 MCP；聊天身份来自 Token 中的 `user_id`。
@@ -718,7 +720,7 @@ docker compose down
 | 评测只有任务 ID，没有分数 | 使用 `/eval/jobs/{job_id}` 轮询，在任务完成后读取 `result`。 |
 | 评测失败较多 | 查看 `judge_error_type`、`judge_stop_reason`、`judge_attempts`；区分鉴权、超时、截断、JSON 格式和评分字段错误。 |
 | 评测任务返回 404 / 提交返回 429 | 分别表示任务不存在或已过期、未完成队列已满；重启会清空任务状态，避免重复提交堆积。 |
-| API 返回 401 / 403 | 检查拾光小站 访问 Token 和角色；管理员接口不能使用普通用户 Token。 |
+| API 返回 401 / 403 | 检查 HoodHub 访问 Token 和角色；管理员接口不能使用普通用户 Token。 |
 | 端口或容器名冲突 | 检查是否同时启动了根目录和前端目录两套 Compose，停止不使用的一套。 |
 
 <a id="documentation"></a>

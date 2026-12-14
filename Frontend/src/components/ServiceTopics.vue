@@ -27,7 +27,7 @@
       <h2 id="topic-title">{{ selected.name }}</h2>
       <button aria-label="关闭业务导航" class="icon-button" @click="dialog.close()"><AppIcon name="close"/></button>
     </div>
-    <p class="muted">选一个问题，补充具体情况后发给小拾。</p>
+    <p class="muted">选择一个问题，补充具体情况后发送。</p>
     <button v-for="question in selected.questions" :key="question" class="question" @click="dialog.close(); $emit('choose', question)">
       <AppIcon name="help"/><span>{{ question }}</span><AppIcon name="chevron"/>
     </button>

@@ -3,10 +3,10 @@
     <article v-for="item in messages" :key="item.id" :class="['message', item.role, { 'message-error': item.error }]">
       <p v-if="item.role === 'user'" class="user-bubble">{{ item.content }}</p>
       <template v-else>
-        <img width="34" height="34" src="/xiaoshi.svg" alt="">
+        <img width="34" height="34" src="/hoodhub.svg" alt="">
         <div class="message-content">
           <div class="message-meta">
-            <strong>小拾</strong>
+            <strong>HoodHub</strong>
             <template v-if="item.response">
               <small>{{ agentName(item.response.primaryAgent || item.response.agentType) }}</small>
               <small v-if="item.response.supportingAgents?.length">{{ item.response.supportingAgents.map(agentName).join('、') }}协作</small>
@@ -29,8 +29,8 @@
       </template>
     </article>
     <div v-if="waiting" class="thinking" role="status">
-      <img width="34" height="34" src="/xiaoshi.svg" alt="">
-      <span>{{ elapsed >= 15 ? '小拾还在整理回复，请稍候' : '小拾正在思考' }}</span>
+      <img width="34" height="34" src="/hoodhub.svg" alt="">
+      <span>{{ elapsed >= 15 ? '正在整理回复，请稍候' : '正在分析问题' }}</span>
       <i></i><i></i><i></i><span aria-hidden="true">{{ elapsed }} 秒</span>
     </div>
   </div>

@@ -67,9 +67,7 @@ aside {
 }
 .collapsed aside { margin-left: calc(-1 * var(--sidebar)); }
 .brand { height: var(--toolbar); flex-shrink: 0; gap: 11px; padding-left: 10px; justify-content: flex-start; font-weight: 800; font-size: 23px; letter-spacing: .045em; }
-.wordmark { display: grid; gap: 3px; text-align: left; line-height: 1.15; white-space: nowrap; }
-.wordmark small { font: 650 13px/1.1 Inter, system-ui, sans-serif; color: #2966cc; letter-spacing: .09em; }
-.topbar .wordmark small { font-size: 11px; }
+.wordmark { line-height: 1.15; white-space: nowrap; }
 .new-chat { gap: 9px; margin: 21px 2px 25px; border-radius: 12px; min-height: 46px; font-size: 15px; }
 .new-chat .icon { stroke-width: 2; }
 nav { display: grid; gap: 6px; padding-bottom: 22px; border-bottom: 1px solid var(--line); }
@@ -123,7 +121,7 @@ main { min-width: 0; flex: 1; display: flex; flex-direction: column; }
 }
 .welcome { display: flex; align-items: center; position: relative; min-height: clamp(136px, 17.5vh, 174px); padding: 0 6px; }
 .welcome h1 { display: flex; align-items: center; font-size: clamp(29px, 2.62vw, 42px); line-height: 1.32; font-weight: 750; color: #152e58; }
-.welcome h1 span { color: #2166f3; }
+.welcome h1 span { margin-left: .24em; color: #2166f3; }
 .welcome h1 svg { width: .86em; height: .86em; color: #3986ff; margin: -.42em 0 0 .19em; }
 .welcome p { color: #496386; font-size: clamp(15px, 1.18vw, 18px); margin-top: 12px; }
 .campus {

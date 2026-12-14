@@ -1,4 +1,4 @@
-# 拾光小站 HoodHub · 校园二手交易助手
+# HoodHub · 校园二手交易助手
 
 Vue 3 和 Vite 构建的校园客服前端。在配套 [HoodHub 主仓库](../README.md) 中可直接运行 `bash scripts/campus_demo.sh`，使用本地模型和示例资料。单独开发前端时请先启动对应后端。
 

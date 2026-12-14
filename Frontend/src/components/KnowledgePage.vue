@@ -1,7 +1,7 @@
 <template>
   <section class="work-page">
     <div class="row-heading page-heading">
-      <div><h1>交易知识库</h1><p>查找校园交易指南，维护小拾答疑用的资料。</p></div>
+      <div><h1>交易知识库</h1><p>查找校园交易指南，管理客服答疑资料。</p></div>
       <span class="chip"><AppIcon name="book"/>{{ count }} 个知识片段</span>
     </div>
     <div class="knowledge-layout">

@@ -125,5 +125,5 @@ ln -s "$cache/web/node_modules" "$run/web/node_modules"
 unset VITE_PYTHON_API_URL VITE_JAVA_API_URL VITE_DEFAULT_BACKEND
 start frontend web/node_modules/.bin/vite "$run/web" --host 127.0.0.1 --port 5173 --strictPort
 wait_http 5173/api/python/health
-echo "拾光小站已就绪 http://127.0.0.1:5173/  按 Ctrl+C 结束"
+echo "HoodHub 已就绪 http://127.0.0.1:5173/  按 Ctrl+C 结束"
 wait -n

@@ -2,9 +2,9 @@
   <div class="app-shell" :class="{ collapsed, 'menu-open': menuOpen }" @keydown.esc="menuOpen = false">
     <button v-if="menuOpen" class="shade" aria-label="关闭导航" @click="menuOpen = false"></button>
     <aside id="navigation" aria-label="侧边栏" :inert="narrow ? !menuOpen : collapsed">
-      <button class="brand" @click="openHall" aria-label="拾光小站 HoodHub 首页">
-        <img src="/xiaoshi.svg" width="40" height="40" alt="">
-        <span class="wordmark">拾光小站<small lang="en">HoodHub</small></span>
+      <button class="brand" @click="openHall" aria-label="HoodHub 首页">
+        <img src="/hoodhub.svg" width="40" height="40" alt="">
+        <span class="wordmark">HoodHub</span>
       </button>
       <button class="primary new-chat" :disabled="busy" @click="clearConversation">
         <AppIcon name="plus"/>新建对话
@@ -36,7 +36,7 @@
             <AppIcon :name="narrow ? 'menu' : 'sidebar'"/>
           </button>
           <span class="divider"></span>
-          <strong v-if="narrow" class="wordmark">拾光小站<small lang="en">HoodHub</small></strong>
+          <strong v-if="narrow" class="wordmark">HoodHub</strong>
           <strong v-else>{{ activeView === 'chat' && messages.length ? '智能客服' : currentView.label }}</strong>
         </div>
         <div>
@@ -57,13 +57,13 @@
             <div v-if="!messages.length" class="welcome">
               <img class="campus" src="/campus.webp" alt="" fetchpriority="high"/>
               <div>
-                <h1>同学你好，我是<span>小拾</span><svg viewBox="0 0 44 40" fill="currentColor" aria-hidden="true"><path d="M17 6Q19 21 32 23 19 25 17 39 15 25 2 23 15 21 17 6Z"/><path opacity=".55" d="M33 0Q34 8 42 9 34 10 33 18 32 10 24 9 32 8 33 0Z"/></svg></h1>
+                <h1>欢迎使用<span lang="en">HoodHub</span><svg viewBox="0 0 44 40" fill="currentColor" aria-hidden="true"><path d="M17 6Q19 21 32 23 19 25 17 39 15 25 2 23 15 21 17 6Z"/><path opacity=".55" d="M33 0Q34 8 42 9 34 10 33 18 32 10 24 9 32 8 33 0Z"/></svg></h1>
                 <p>你的校园二手交易助手，<wbr>有什么可以帮你？</p>
               </div>
             </div>
             <form class="composer" @submit.prevent="performAction('chat', sendMessage)">
               <textarea ref="composerInput" v-model="draft" rows="2" maxlength="12000" aria-label="客户问题"
-                :placeholder="messages.length ? '继续向小拾提问…' : '输入你的问题，例如：如何发布闲置教材？'"
+                :placeholder="messages.length ? '继续提问…' : '输入你的问题，例如：如何发布闲置教材？'"
                 @keydown.enter="handleEnter"></textarea>
               <div class="composer-bottom">
                 <div class="shortcuts">
