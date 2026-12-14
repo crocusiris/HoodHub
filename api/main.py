@@ -1,7 +1,7 @@
 """
-EchoMind 智能客服系统 — FastAPI 入口
+拾光小站 HoodHub 智能客服系统 — FastAPI 入口
 
-启动时打印小熊饼干图案。
+启动时显示小拾的欢迎信息。
 所有核心组件在 lifespan 中初始化，通过环境变量配置。
 """
 import asyncio
@@ -37,12 +37,9 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 BANNER = r"""
-    ʕ•ᴥ•ʔ  ʕ•ᴥ•ʔ  ʕ•ᴥ•ʔ
-   ╔══════════════════════╗
-   ║   EchoMind  v2.0     ║
-   ║   智能客服 AI 系统    ║
-   ╚══════════════════════╝
-    ʕ•ᴥ•ʔ  ʕ•ᴥ•ʔ  ʕ•ᴥ•ʔ
+     /\_/\    拾光小站 HoodHub v2.0
+    ( o.o )   校园二手交易助手
+     > ^ <
 """
 
 # ── 全局组件（lifespan 中初始化）─────────────────────────────────────────────
@@ -203,7 +200,7 @@ async def lifespan(app: FastAPI):
     from core.concurrency import ProfileUpdater
     _profile_updater = ProfileUpdater(_memory, workers=int(os.getenv("PROFILE_UPDATE_WORKERS", "4")))
     _profile_updater.start()
-    logger.info("EchoMind 已就绪")
+    logger.info("拾光小站 已就绪")
     async with standard_mcp_server.session_manager.run():
         try:
             yield
@@ -215,7 +212,7 @@ async def lifespan(app: FastAPI):
             if _memory is not None:
                 await _memory.close()
             configure(None)
-            logger.info("EchoMind 已关闭")
+            logger.info("拾光小站 已关闭")
 
 
 def _refresh_agent_tools():
@@ -244,7 +241,7 @@ from tooling.mcp_server import http_app as standard_mcp_app, server as standard_
 
 # ── FastAPI ───────────────────────────────────────────────────────────────────
 app = FastAPI(
-    title="EchoMind 智能客服",
+    title="拾光小站 HoodHub 智能客服",
     version="2.0.0",
     lifespan=lifespan,
     docs_url="/docs",
@@ -783,7 +780,7 @@ app.mount("/mcp", standard_mcp_app)
 # ── 交互式 CLI ────────────────────────────────────────────────────────────────
 async def _cli():
     print(BANNER)
-    print("EchoMind CLI — 输入 quit 退出\n")
+    print("拾光小站 HoodHub CLI — 输入 quit 退出\n")
 
     from agents.agent_orchestrator import AgentOrchestrator, Request
     from memory.conversation_memory import MemoryManager, MsgRole
@@ -859,7 +856,7 @@ async def _cli():
             await mem.add_message(user_id, conv_id, MsgRole.USER, msg)
             await mem.add_message(user_id, conv_id, MsgRole.ASSISTANT, result.response)
 
-            print(f"\nEchoMind [{result.agent_type.value}]: {result.response}\n")
+            print(f"\n拾光小站 [{result.agent_type.value}]: {result.response}\n")
     finally:
         await bridge.close()
         await manager._client.close()

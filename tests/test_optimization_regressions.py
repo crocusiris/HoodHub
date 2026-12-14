@@ -179,6 +179,19 @@ async def test_invalid_search_budget_does_not_spend_a_model_request():
     manager.rewrite_query.assert_not_awaited()
 
 
+def test_monitor_updates_one_alert_per_agent_and_clears_on_recovery():
+    from prometheus_client import CollectorRegistry
+    from monitor.performance_monitor import PerformanceMonitor
+    orch = SimpleNamespace(_pool={}, get_stats=lambda: {})
+    monitor = PerformanceMonitor(orch, SimpleNamespace(get_stats=lambda: {}), registry=CollectorRegistry())
+    for latency in (4500, 6000, 5500):
+        monitor._check_threshold("agent_avg_ms", latency, "technical_0")
+    monitor._check_threshold("agent_avg_ms", 7000, "billing_0")
+    assert [a["value"] for a in monitor.summary()["active_alerts"]] == [5500, 7000]
+    monitor._check_threshold("agent_avg_ms", 1200, "technical_0")
+    assert [a["metric"] for a in monitor.summary()["active_alerts"]] == ["agent_avg_ms:billing_0"]
+
+
 @pytest.mark.asyncio
 async def test_monitor_shutdown_releases_registry_and_http_server(monkeypatch):
     from prometheus_client import CollectorRegistry

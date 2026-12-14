@@ -133,7 +133,7 @@ class PerformanceMonitor:
         self._webhook      = webhook_url
         self._detector     = AnomalyDetector()
 
-        self._alerts:      List[Alert]      = []
+        self._alerts:      Dict[str, Alert] = {}
         self._suggestions: List[Suggestion] = []
         self._active       = False
         self._task:        Optional[asyncio.Task] = None
@@ -280,19 +280,22 @@ class PerformanceMonitor:
         threshold, severity, operator = self.THRESHOLDS[metric]
         triggered = (operator == "less_than" and value < threshold) or \
                     (operator == "greater_than" and value > threshold)
-        if triggered:
-            alert = Alert(
-                severity=severity,
-                metric=f"{metric}:{label}",
-                message=f"{label} 的 {metric} = {value:.3f}，阈值 {threshold}",
-                value=value,
-                threshold=threshold,
-            )
-            self._alerts.append(alert)
-            logger.warning(f"[{severity.value.upper()}] {alert.message}")
-            # 异步发送 Webhook（不阻塞采集循环）
-            if self._webhook:
-                asyncio.create_task(self._send_webhook(alert))
+        key = f"{metric}:{label}"
+        if not triggered:
+            self._alerts.pop(key, None)
+            return
+
+        message = f"{label} 的 {metric} = {value:.3f}，阈值 {threshold}"
+        if key in self._alerts:
+            # 同一指标持续超限时只更新数值，恢复后再次超限才发新通知。
+            self._alerts[key].value = value
+            self._alerts[key].message = message
+            return
+        alert = Alert(severity, key, message, value, threshold)
+        self._alerts[key] = alert
+        logger.warning(f"[{severity.value.upper()}] {alert.message}")
+        if self._webhook:
+            asyncio.create_task(self._send_webhook(alert))
 
     def _generate_routing_suggestions(self, agent_stats: Dict[str, Any]) -> None:
         """
@@ -335,7 +338,7 @@ class PerformanceMonitor:
             "llm_usage": llm_usage_summary(),
             "agent_stats":   self._orchestrator.get_stats(),
             "tool_stats":    self._tool_manager.get_stats(),
-            "active_alerts": [asdict(a) for a in self._alerts if not a.resolved][-10:],
+            "active_alerts": [asdict(a) for a in self._alerts.values()][-10:],
             "suggestions":   [
                 {"title": s.title, "action": s.action, "priority": s.priority}
                 for s in sorted(self._suggestions, key=lambda x: -x.priority)[:5]

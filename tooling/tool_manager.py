@@ -224,7 +224,6 @@ class MCPToolManager:
 
         generation = tool.breaker.generation
         t0 = time.monotonic()
-        tool.stats.total += 1
         try:
             data = await asyncio.wait_for(self._run_handler(tool, params, context), timeout=tool.timeout_s)
             latency = (time.monotonic() - t0) * 1000
@@ -265,6 +264,8 @@ class MCPToolManager:
             tool.breaker.record_failure(generation)
             logger.error(f"工具异常: {name} — {ex}")
             return await self._fallback_result(tool, params, context, str(ex))
+        finally:
+            tool.stats.total += 1
 
     async def _fallback_result(
         self,

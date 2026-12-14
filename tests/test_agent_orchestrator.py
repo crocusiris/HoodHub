@@ -1,6 +1,7 @@
 import asyncio
 
 from agents.agent_orchestrator import (
+    AgentCallResult,
     AgentProfile,
     AgentResponse,
     AgentType,
@@ -14,7 +15,7 @@ from agents.agent_orchestrator import (
     TechnicalAgent,
     build_shared_rag_tools,
 )
-from core.intent_recognizer import IntentCategory, UrgencyLevel
+from core.intent_recognizer import IntentCategory, IntentRecognizer, UrgencyLevel
 
 
 class FakeClient:
@@ -46,6 +47,53 @@ def make_request(**kwargs):
     }
     values.update(kwargs)
     return Request(**values)
+
+
+def test_trade_numbers_do_not_trigger_technical_support():
+    rec = IntentRecognizer.__new__(IntentRecognizer)
+    orch = AgentOrchestrator.__new__(AgentOrchestrator)
+    orch._pool = {AgentType.TECHNICAL: [object()], AgentType.BILLING: [object()]}
+    message = "订单号 HH401500，二手自行车实付 ￥500，怎么退款？"
+    entities = rec._extract_entities(message)
+    assert entities["order_id"] == ["HH401500"]
+    assert entities["amount"] == ["￥500"]
+    assert entities["error_code"] == []
+    req = make_request(message=message, entities=entities, intent=IntentCategory.REFUND)
+    assert orch._domain_scores(req)[AgentType.TECHNICAL] == 0
+    assert orch._collaboration_targets(req) == [AgentType.BILLING]
+
+    req.message += " 另外登录报错 401。"
+    req.entities = rec._extract_entities(req.message)
+    assert req.entities["error_code"] == ["401"]
+    assert orch._collaboration_targets(req) == [AgentType.TECHNICAL, AgentType.BILLING]
+
+
+def test_in_flight_agent_is_not_reported_as_a_failure():
+    agent = GeneralAgent(FakeClient(), "test-model")
+
+    async def respond(req):
+        assert agent.stats.total == 0
+        assert agent.stats.success_rate == 1.0
+        return AgentCallResult(content="已收到")
+
+    agent._call_llm = respond
+    result = asyncio.run(agent.handle(make_request()))
+    assert result.success
+    assert agent.stats.total == agent.stats.success == 1
+    assert agent.stats.avg_ms == result.latency_ms
+
+
+def test_generated_replies_must_not_solicit_login_credentials():
+    for unsafe in ("请提供您的**账号**和**验证码**（如有）。", "把支付密码发给我。",
+                   "当前使用的 Token 或 API Key 是什么？"):
+        reply = AgentCallResult(content=unsafe)
+        assert reply.status == "partial"
+        assert "请不要" in reply.content
+        assert unsafe not in reply.content
+    for safe in ("请勿提供密码或验证码。", "系统将发送验证码，请在登录页输入。"):
+        reply = AgentCallResult(content=safe)
+        assert reply.status == "success"
+        assert reply.content == safe
 
 
 def test_agent_profiles_have_distinct_contracts_and_generation_config():
@@ -82,6 +130,9 @@ def test_escalation_agent_is_a_real_non_llm_handoff_node():
     assert result.success is True
     assert result.escalate is True
     assert "人工升级" in result.content
+    assert "金额 99 元" in result.content and "错误码 401" in result.content
+    assert "error_code" not in result.content
+    assert "暂未接入" in result.content
     assert client.calls == []
 
 

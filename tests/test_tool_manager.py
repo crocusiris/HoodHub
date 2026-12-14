@@ -52,9 +52,11 @@ def test_in_flight_old_result_does_not_refill_invalidated_cache():
         manager.register(Tool('lookup', '', handler, {}, cache_ttl=30))
         task = asyncio.create_task(manager.call('lookup', {}))
         await started.wait()
+        assert manager.get_stats()['lookup']['total'] == 0
         manager.invalidate_cache('lookup')
         finish.set()
         await task
+        assert manager.get_stats()['lookup']['total'] == 1
         assert manager._get_cache('lookup', {}) is None
     asyncio.run(run())
 

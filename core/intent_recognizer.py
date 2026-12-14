@@ -132,6 +132,16 @@ _URGENCY_KEYWORDS = {
 }
 
 
+_ORDER_ID = re.compile(r"(?:订单号?|order(?:_id)?|#)\s*[:：#]?\s*([A-Za-z0-9_-]{4,32})", re.I)
+_AMOUNT = re.compile(r"(?:¥|￥)\s*\d+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?\s*(?:元|块|rmb|cny|usd|美元)", re.I)
+
+
+def routing_text(message: str) -> str:
+    """保留业务描述，避免价格和订单号中的 401、500 等数字触发技术路由。"""
+    text = _ORDER_ID.sub(lambda m: re.sub(r"\d+", " ", m[0]), message)
+    return _AMOUNT.sub(" ", text).lower()
+
+
 def _cosine(a: List[float], b: List[float]) -> float:
     """纯 Python 余弦相似度，不依赖 numpy。"""
     dot = sum(x * y for x, y in zip(a, b))
@@ -336,7 +346,7 @@ class IntentRecognizer:
 
     def _pattern_recognize(self, message: str) -> Dict[str, Any]:
         """策略 3：关键词模式匹配（同步，零延迟兜底）。"""
-        msg = message.lower()
+        msg = routing_text(message)
         specific_patterns = {
             IntentCategory.HUMAN_HANDOFF: ["转人工", "人工客服", "找人工"],
             IntentCategory.ORDER_STATUS: ["订单状态", "发货了吗", "处理到哪", "order status"],
@@ -344,7 +354,7 @@ class IntentRecognizer:
             IntentCategory.REFUND: ["退款", "退货", "refund", "return"],
             IntentCategory.INVOICE: ["发票", "抬头", "税号", "invoice"],
             IntentCategory.PAYMENT_ISSUE: ["重复扣款", "多扣", "支付失败", "扣费", "payment failed"],
-            IntentCategory.ACCOUNT_SECURITY: ["被盗", "异常登录", "重置密码", "两步验证", "安全"],
+            IntentCategory.ACCOUNT_SECURITY: ["被盗", "异常登录", "重置密码", "两步验证", "账号安全", "账户安全", "密码安全"],
             IntentCategory.TECHNICAL_LOGIN: ["无法登录", "登录失败", "401", "验证码"],
             IntentCategory.TECHNICAL_CRASH: ["崩溃", "闪退", "500", "报错", "crash"],
         }
@@ -383,9 +393,10 @@ class IntentRecognizer:
             "pattern": float(pat.get("confidence", 0.0) or 0.0),
         }
         if llm.get("failed"):
-            if emb.get("intent") != IntentCategory.OTHER and emb.get("confidence", 0.0) > 0:
+            # 本地 n-gram 即使没有相关样例也常有微弱匹配，不能用它覆盖明确的业务词。
+            if emb.get("intent") != IntentCategory.OTHER and source_scores["embedding"] >= self.threshold:
                 return emb["intent"], source_scores["embedding"], source_scores
-            if pat.get("intent") != IntentCategory.OTHER and pat.get("confidence", 0.0) > 0:
+            if pat.get("intent") != IntentCategory.OTHER and source_scores["pattern"] >= self.threshold:
                 return pat["intent"], source_scores["pattern"], source_scores
             return IntentCategory.OTHER, 0.0, source_scores
 
@@ -425,14 +436,15 @@ class IntentRecognizer:
     def _extract_entities(self, message: str) -> Dict[str, List[str]]:
         """用规则提取高价值实体，避免每次识别都额外调用 LLM。"""
         message = self._clean_text(message)
+        text = routing_text(message)
         return {
-            "order_id": self._unique(re.findall(r"(?:订单号?|order(?:_id)?|#)\s*[:：#]?\s*([A-Za-z0-9_-]{4,32})", message, re.I)),
+            "order_id": self._unique(_ORDER_ID.findall(message)),
             "product": [],
             "date": self._unique(re.findall(r"(今天|明天|昨天|本周|这周|下周|\d{4}[-/.年]\d{1,2}[-/.月]\d{1,2}日?)", message)),
-            "amount": self._unique(re.findall(r"((?:¥|￥)\s*\d+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?\s*(?:元|块|rmb|cny|usd|美元))", message, re.I)),
+            "amount": self._unique(_AMOUNT.findall(message)),
             "error_code": self._unique(
-                re.findall(r"(?:error(?:_code)?|错误码|状态码|http)\s*[:：#]?\s*([45]\d{2})\b", message, re.I)
-                + re.findall(r"\b([45]\d{2})\b", message)
+                re.findall(r"(?:error(?:_code)?|错误码|状态码|http)\s*[:：#]?\s*([45]\d{2})\b", text)
+                + re.findall(r"\b([45]\d{2})\b", text)
             ),
         }
 

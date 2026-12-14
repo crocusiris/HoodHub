@@ -1,14 +1,15 @@
-# EchoMind
+# 拾光小站 HoodHub
 
-EchoMind 是面向客服场景的多 Agent 应用，提供通用咨询、技术支持、账单处理和升级转人工等处理路径。它把意图识别、Agent 路由、知识库检索、外部工具、会话记忆和评测串在同一条对话链路中，适合学习 Agent 工程、验证业务流程和扩展自己的客服场景。
+拾光小站是面向校园二手交易的多智能体客服项目。学生可以向“小拾”咨询教材发布、校内面交、订单争议和登录故障。通用客服、技术支持和账单客服按需协作，必要时整理人工交接摘要。配套的 [Vue 前端](Frontend/README.md) 提供智能客服、知识库和评测中心。
 
-本仓库是 **Python 后端**，使用 FastAPI 提供 HTTP API，并提供标准 MCP 服务端。配套 Web 前端和 Java 后端位于独立项目中；只运行本仓库即可通过 Swagger 或 HTTP 客户端使用 Python 服务。
+Python 后端通过 FastAPI 提供 HTTP 接口，也可以作为标准 MCP 服务端运行。可直接使用 [校园二手交易本地演示](#campus-demo) 跑通网页和本地模型。已有的环境变量、Docker 服务名和 MCP 资源地址沿用原标识，便于复用部署配置。
 
 当前账单工具提供核验字段检查和金额差值计算，人工升级提供交接摘要。实际订单查询、退款执行和工单创建，需要接入对应业务系统。
 
 ## 目录
 
 - [项目能力与工作流程](#overview)
+- [校园二手交易本地演示](#campus-demo)
 - [快速启动](#quickstart)
 - [配置说明](#configuration)
 - [在线 Embedding 配置](#intent-embedding-setup)
@@ -74,6 +75,51 @@ Redis 事务写入用户消息、助手回复和响应回执
 
 意图融合默认权重为 LLM 0.7、Embedding 0.2、Pattern 0.1。正常投票先累计同领域的粗、细意图分数，再选择领域内的意图；Pattern 细化要求领域一致。默认低置信度阈值为 0.5，另有识别失败和细化分支。权重与阈值定义在 [意图识别器](core/intent_recognizer.py)，不是 `.env` 配置项；应根据业务标注集验证后调整，不能将融合分数直接视为准确率。
 
+<a id="campus-demo"></a>
+
+## 校园二手交易本地演示
+
+Python 后端和 Vue 前端在同一个仓库里。克隆一次即可获得全部源码，前端位于 `Frontend/`。
+
+```bash
+git clone https://github.com/crocusiris/HoodHub.git
+cd HoodHub
+```
+
+在 x86_64 Linux 或 WSL 中，准备好 `uv`、Node.js 22.12 以上版本、npm、Redis 服务端及命令行工具、curl 和 tar。在项目根目录运行
+
+```bash
+bash scripts/campus_demo.sh
+```
+
+首次启动会下载 Python 和前端依赖、llama.cpp、约 1.3 GB 的 Qwen3.5-2B 量化模型和 ChromaDB 的本地向量模型。脚本校验模型及 llama.cpp 安装包的 SHA-256。后续启动复用缓存，无需云端密钥。脚本不会改写 `.env`、`.venv` 或 `Frontend/node_modules`。
+
+模型默认保存在 `${XDG_CACHE_HOME:-$HOME/.cache}/hoodhub/Qwen3.5-2B-Q4_K_M.gguf`。
+
+看到“拾光小站已就绪”后打开 [客服页面](http://127.0.0.1:5173/)，使用 Python 后端。[API 文档](http://127.0.0.1:8000/docs)也可直接访问。CPU 推理可能需要几十秒，建议逐条提问。点击回复下的“协作详情”可核对本轮分工和工具调用。
+
+| 试问 | 检查内容 |
+|---|---|
+| 请查知识库，校园二手平台发布闲置教材时，应填写哪些信息？请简短回答。 | 通用客服引用教材发布建议，工具记录中可查看知识库检索。 |
+| 校园二手平台登录失败，报错 401，同时买教材重复扣款 38 元，怎么办？请简短回复。 | 技术和账单客服协作，分别说明登录排查和扣款核验。 |
+| 二手自行车订单号 HH401500，实付 ￥500，怎么申请退款？请简短回答。 | 识别订单号和金额，避免将数字误认成 HTTP 错误码。 |
+| 同一会话继续发送“请转人工客服。” | 交接摘要沿用前一轮订单号及金额。 |
+
+服务大厅按发布闲置、校内面交、退款售后、账号问题提供咨询入口。点击问题可先修改再发送。桌面端按 Enter 发送，按 Shift + Enter 换行。手机端点击“发送”，左上角可展开导航。点击侧栏底部的用户栏或顶部连接状态可打开连接配置。
+
+“评测中心”里的“校园快测”只评估三个问题的分流结果。“完整评测”使用后端内置的意图和对话质量套件，包含与校园交易无关的通用场景，两个结果分开解读。
+
+安装了 Python Playwright 和 Chromium 的开发环境可以在演示启动后运行浏览器测试。默认检查桌面与手机布局，使用真实知识库和模拟聊天响应测试失败重试。加上 `--live` 会额外请求本地模型，测试检索、协作和人工交接。截图写入 `build/campus-ui/`。
+
+```bash
+python scripts/verify_campus_ui.py
+python scripts/verify_campus_ui.py --live
+```
+
+本演示仅监听本机，使用独立的 Redis（16379）、ChromaDB（18001）和模型服务（18002）。演示关闭外部 MCP 和在线意图向量，加载[校园示例资料](examples/campus/knowledge.json)及[演示客服规则](examples/campus/skills/campus.md)。这些建议不代表学校政策。请勿输入真实隐私信息。模型生成的订单状态、退款时效等仍需人工核实。
+
+按 Ctrl+C 或在另一个终端运行 `bash scripts/campus_demo.sh stop` 关闭整套服务。每次启动使用新的测试数据，日志和向量数据保存在 `${XDG_CACHE_HOME:-$HOME/.cache}/hoodhub/session.*`。修改前端源码后需重启演示以刷新副本。
+
 <a id="quickstart"></a>
 
 ## 快速启动
@@ -129,7 +175,7 @@ docker compose ps
 docker compose logs -f echomind
 ```
 
-根目录 Compose 启动 EchoMind API、Redis、ChromaDB、Prometheus 和 Nginx。**它不包含 Web 前端页面**，Nginx 在这里代理后端接口。
+根目录 Compose 启动拾光小站 API、Redis、ChromaDB、Prometheus 和 Nginx。**它不包含 Web 前端页面**，Nginx 在这里代理后端接口。
 
 | 入口 | 地址 | 用途 |
 |---|---|---|
@@ -151,22 +197,22 @@ docker compose -f docker-compose.yml -f docker-compose.web.yml up -d --build
 
 此配置同时启动前端和 Java 后端，页面入口为 `http://localhost:5174` 或 `http://localhost`；Python API 保持 `http://localhost:8000`，Java API 为 `http://localhost:8080`。前端经同源路径代理请求，模型 Key 只传入后端。Java 使用本机既有数据卷 `echomindjava_app-data`；没有该卷时先执行 `docker volume create echomindjava_app-data`，也可通过 `ECHOMIND_JAVA_DATA_VOLUME` 指定另一个已有卷。后续启动、重建和停止这套环境时均携带上述两个 `-f` 参数。
 
-如果同时拥有前端和 Java 项目，按配套 Compose 的相对路径摆放：
+两套 Web Compose 配置都需要额外的 Java 项目。如果只运行本地校园演示，无需准备 Java。完整部署的目录结构如下。
 
 ```text
 同一个父目录/
-  EchoMind/           Python 后端，.env 放在这里
-  EchoMindFrontend/   Web 前端及全栈 Compose
-  EchoMindJava/       Java 后端及其 .env
+  HoodHub/            Python 后端和 .env
+    Frontend/         Vue 前端和可选的独立 Compose
+  EchoMindJava/       独立的 Java 后端和 .env
 ```
 
-先按各项目说明配置环境，再在 `EchoMindFrontend` 目录执行：
+也可以在 `HoodHub/Frontend` 目录启动独立的 Compose 服务。
 
 ```bash
-docker compose --env-file ../EchoMind/.env up -d --build
+docker compose --env-file ../.env up -d --build
 ```
 
-该部署的前端默认入口为 `http://localhost:5174`，也可经网关 `http://localhost` 访问。Python 服务名为 `echomind-python`，通过 `env_file` 读取 `../EchoMind/.env`；命令中的 `--env-file` 同时让 Compose 插值使用该文件里的 Redis 密码等值。
+该部署的前端默认入口为 `http://localhost:5174`，也可经网关 `http://localhost` 访问。Python 服务名为 `echomind-python`，通过 `env_file` 读取 `../.env`；命令中的 `--env-file` 同时让 Compose 插值使用该文件里的 Redis 密码等值。
 
 两套 Compose 会使用重叠的端口和容器名，选择一种运行。切换部署方式前停止原来的那套；两套 Compose 的数据卷也相互独立，不会自动搬迁知识库和会话数据。
 
@@ -174,7 +220,7 @@ docker compose --env-file ../EchoMind/.env up -d --build
 
 ## 配置说明
 
-所有后端凭据放在 **EchoMind 根目录 `.env`** 或服务端环境变量中，不放入前端 `VITE_*` 变量。
+所有后端凭据放在 **项目根目录 `.env`** 或服务端环境变量中，不放入前端 `VITE_*` 变量。
 
 ### 常用配置
 
@@ -220,7 +266,7 @@ docker compose up -d --build echomind
 从前端目录部署时，使用对应的服务名和配置来源：
 
 ```bash
-docker compose --env-file ../EchoMind/.env up -d --build --force-recreate echomind-python
+docker compose --env-file ../.env up -d --build --force-recreate echomind-python
 ```
 
 <a id="intent-embedding-setup"></a>
@@ -240,7 +286,7 @@ docker compose --env-file ../EchoMind/.env up -d --build --force-recreate echomi
 
 1. 在[硅基流动中国站控制台](https://cloud.siliconflow.cn/)注册或登录，按平台要求开通账号。
 2. 进入 API 密钥管理，创建 Key，并确认账号可使用 `BAAI/bge-m3`。
-3. 在 **EchoMind/.env** 中填写：
+3. 在 **项目根目录的 .env** 中填写：
 
 ```dotenv
 INTENT_EMBEDDING_ENABLED=true
@@ -254,11 +300,11 @@ SILICONFLOW_API_KEY=替换为你自己的硅基流动Key
 | `local` | 始终使用本地 n-gram。 |
 | `siliconflow` | 指定在线提供方；缺少 Key 或调用失败时仍会本地降级。 |
 
-地址固定为 `https://api.siliconflow.cn/v1/embeddings`，接口格式见[官方 Embedding 文档](https://api-docs.siliconflow.cn/docs/api/embeddings-post)。硅基流动 Key、聊天模型 Key、EchoMind API 访问 Token 是三种不同凭据，不能互换。
+地址固定为 `https://api.siliconflow.cn/v1/embeddings`，接口格式见[官方 Embedding 文档](https://api-docs.siliconflow.cn/docs/api/embeddings-post)。硅基流动 Key、聊天模型 Key、拾光小站 API 访问 Token 是三种不同凭据，不能互换。
 
 ### 2. 重新创建容器
 
-在 EchoMind 根目录执行：
+在 项目根目录执行：
 
 ```bash
 docker compose up -d --force-recreate echomind
@@ -315,7 +361,7 @@ docker compose exec -T echomind python scripts/check_embedding.py
 
 ## 对话与知识库使用
 
-以下示例按本地未启用鉴权的服务编写。启用后，HTTP 请求还需添加 `Authorization: Bearer <EchoMind访问Token>`。
+以下示例按本地未启用鉴权的服务编写。启用后，HTTP 请求还需添加 `Authorization: Bearer <拾光小站访问Token>`。
 
 ### 发送消息
 
@@ -437,7 +483,7 @@ General、Technical Agent 可以按需查询该服务；Billing、Escalation 不
 
 外部服务只收到调用参数，不自动收到聊天历史、画像或模型 Key。连接失败会标记断开并重试，本地工具仍可使用。返回内容超出上限会标记 `truncated=true`，预览不能当成完整原文。
 
-### 让其他 MCP 客户端访问 EchoMind
+### 让其他 MCP 客户端访问拾光小站
 
 连接地址为 **`http://localhost:8000/mcp/`**，保留末尾斜杠。当前提供：
 
@@ -612,7 +658,7 @@ ECHOMIND_API_TOKENS='{"替换为至少24字符的随机用户Token":{"user_id":"
 用独立随机值替换示例中的 Token，可通过 `python -c "import secrets; print(secrets.token_urlsafe(32))"` 生成。生产模式缺少或配置无效时启动失败。客户端发送：
 
 ```http
-Authorization: Bearer <EchoMind访问Token>
+Authorization: Bearer <拾光小站访问Token>
 ```
 
 - 普通用户可访问聊天、共享知识查询、Skills 列表和本地 MCP；聊天身份来自 Token 中的 `user_id`。
@@ -672,7 +718,7 @@ docker compose down
 | 评测只有任务 ID，没有分数 | 使用 `/eval/jobs/{job_id}` 轮询，在任务完成后读取 `result`。 |
 | 评测失败较多 | 查看 `judge_error_type`、`judge_stop_reason`、`judge_attempts`；区分鉴权、超时、截断、JSON 格式和评分字段错误。 |
 | 评测任务返回 404 / 提交返回 429 | 分别表示任务不存在或已过期、未完成队列已满；重启会清空任务状态，避免重复提交堆积。 |
-| API 返回 401 / 403 | 检查 EchoMind 访问 Token 和角色；管理员接口不能使用普通用户 Token。 |
+| API 返回 401 / 403 | 检查拾光小站 访问 Token 和角色；管理员接口不能使用普通用户 Token。 |
 | 端口或容器名冲突 | 检查是否同时启动了根目录和前端目录两套 Compose，停止不使用的一套。 |
 
 <a id="documentation"></a>

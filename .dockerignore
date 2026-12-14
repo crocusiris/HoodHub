@@ -23,3 +23,7 @@ data/.DS_Store
 
 config/grafana/
 config/nginx/ssl/
+
+Frontend/
+build/
+design-previews/
